@@ -1,0 +1,6 @@
+{
+  "name": "FluentLoop",
+  "description": "Interactive language-learning and speaking-practice app with smart matchmaking, AI conversation partners, and AI HR interview training.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

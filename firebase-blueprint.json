@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private learner profile, preferences, progress metrics, and subscription tier.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated user UID." },
+        "displayName": { "type": "string", "description": "Learner display name." },
+        "preferredLanguage": { "type": "string", "description": "Primary target language being practiced." },
+        "proficiencyLevel": { "type": "string", "enum": ["Beginner", "Intermediate", "Upper-Intermediate", "Advanced"] },
+        "interests": { "type": "array", "description": "Conversation interests (max 8)." },
+        "subscriptionTier": { "type": "string", "enum": ["FREE", "PREMIUM"] },
+        "dailyAiSessionsUsed": { "type": "integer", "description": "AI sessions started today." },
+        "totalSpeakingMinutes": { "type": "integer", "description": "Cumulative speaking minutes." },
+        "completedConversations": { "type": "integer", "description": "Total completed AI and peer conversations." },
+        "completedInterviews": { "type": "integer", "description": "Total completed AI HR interviews." },
+        "vocabScore": { "type": "integer", "description": "Rolling vocabulary score 0-100." },
+        "grammarScore": { "type": "integer", "description": "Rolling grammar score 0-100." },
+        "confidenceScore": { "type": "integer", "description": "Rolling speaking confidence score 0-100." },
+        "streakDays": { "type": "integer", "description": "Consecutive practice days." },
+        "weeklyMinutes": { "type": "array", "description": "7-element list of daily practice minutes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "proficiencyLevel", "subscriptionTier", "createdAt", "updatedAt"]
+    },
+    "PracticeSession": {
+      "title": "PracticeSession",
+      "description": "Completed AI conversation, live partner session, or AI HR interview report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sessionType": { "type": "string", "enum": ["AI_PARTNER", "LIVE_PARTNER", "AI_INTERVIEW"] },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "language": { "type": "string" },
+        "proficiencyLevel": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "messageCount": { "type": "integer" },
+        "confidenceScore": { "type": "integer" },
+        "grammarScore": { "type": "integer" },
+        "vocabularyScore": { "type": "integer" },
+        "fluencySummary": { "type": "string" },
+        "strengths": { "type": "array" },
+        "improvements": { "type": "array" },
+        "betterStructureTip": { "type": "string" },
+        "corrections": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sessionType", "title", "category", "language", "proficiencyLevel", "durationSeconds", "createdAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Record of a user blocked by the current learner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "blockedUserId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "blockedUserId", "createdAt"]
+    },
+    "MatchQueueEntry": {
+      "title": "MatchQueueEntry",
+      "description": "Active smart matchmaking request for automatic speaking partner pairing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "language": { "type": "string" },
+        "proficiencyLevel": { "type": "string" },
+        "activityType": { "type": "string" },
+        "sessionMinutes": { "type": "integer" },
+        "interests": { "type": "array" },
+        "status": { "type": "string", "enum": ["WAITING", "MATCHED", "CANCELLED"] },
+        "roomId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "language", "proficiencyLevel", "activityType", "sessionMinutes", "status", "createdAt", "updatedAt"]
+    },
+    "ConversationRoom": {
+      "title": "ConversationRoom",
+      "description": "Live matched speaking room shared by two language learners.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "memberNames": { "type": "array" },
+        "hostUserId": { "type": "string" },
+        "language": { "type": "string" },
+        "proficiencyLevel": { "type": "string" },
+        "activityType": { "type": "string" },
+        "topicPrompt": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED"] },
+        "videoEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "memberNames", "hostUserId", "language", "proficiencyLevel", "activityType", "durationMinutes", "status", "createdAt", "updatedAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Real-time message or voice transcript line inside a live speaking room.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "senderId", "senderName", "text", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User safety report submitted against another participant.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "reportedUserId": { "type": "string" },
+        "roomId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "reportedUserId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private learner profile document owned by userId."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/PracticeSession" },
+      "description": "User's completed practice sessions and AI feedback reports."
+    },
+    "/users/{userId}/blocks/{blockedUserId}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Blocked user IDs for safety filtering."
+    },
+    "/matchQueue/{queueId}": {
+      "schema": { "$ref": "#/entities/MatchQueueEntry" },
+      "description": "Smart matchmaking queue keyed by user UID."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/ConversationRoom" },
+      "description": "Active and completed live speaking rooms between matched learners."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Messages and voice transcripts inside a conversation room."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Safety and moderation reports submitted by learners."
+    }
+  }
+}
