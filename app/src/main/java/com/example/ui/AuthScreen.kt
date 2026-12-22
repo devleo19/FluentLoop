@@ -161,7 +161,8 @@ fun onGoogleSignInClicked(
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            // A wrong signing SHA-1 is also reported as a cancellation, so show the reason.
+            onAuthError("Google Sign-In did not complete: ${e.message}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
