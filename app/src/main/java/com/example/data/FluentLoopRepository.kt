@@ -154,18 +154,23 @@ class FluentLoopRepository(private val db: FirebaseFirestore) {
         }
     }
 
-    suspend fun updateSubscriptionTier(tier: String): Result<Unit> {
+    /** Uses today's interview. A transaction, so it fails when offline instead of queueing. */
+    suspend fun claimInterview(): Result<Unit> {
         var path = "users/unknown"
         return try {
             val uid = requireUserId()
-            require(tier == "FREE" || tier == "PREMIUM")
             path = "users/$uid"
-            db.collection("users").document(uid).update(
-                mapOf(
-                    "subscriptionTier" to tier,
-                    "updatedAt" to FieldValue.serverTimestamp()
+            val userRef = db.collection("users").document(uid)
+            db.runTransaction { transaction ->
+                transaction.update(
+                    userRef,
+                    mapOf(
+                        "lastInterviewAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
                 )
-            ).await()
+                null
+            }.await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

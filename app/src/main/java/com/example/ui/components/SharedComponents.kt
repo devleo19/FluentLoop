@@ -386,8 +386,6 @@ fun FeedbackReportSheet(
 @Composable
 fun SubscriptionPaywallSheet(
     isPremium: Boolean,
-    onSelectPremium: () -> Unit,
-    onSelectFree: () -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -423,7 +421,7 @@ fun SubscriptionPaywallSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Start free and unlock unlimited AI practice plus full AI HR Interview training whenever you're ready.",
+                text = "Start free. Premium adds AI HR Interview training.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -470,45 +468,22 @@ fun SubscriptionPaywallSheet(
                         PremiumBadge()
                     }
                     Text(
-                        text = "Preview Mode • Full Access",
+                        text = "250 EGP / month",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    PlanBullet("Unlimited AI speaking conversations", highlight = true)
-                    PlanBullet("Full AI HR Interviewer & job-specific scenarios", highlight = true)
+                    PlanBullet("10 AI HR interviews per month", highlight = true)
+                    PlanBullet("One interview day, then two days off", highlight = true)
                     PlanBullet("Detailed interview reports & structure tips", highlight = true)
                     PlanBullet("All premium roleplays & Change My Mind rooms", highlight = true)
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
-            if (!isPremium) {
-                Button(
-                    onClick = onSelectPremium,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .testTag("activate_premium_button")
-                ) {
-                    Text("Unlock Premium Preview", fontWeight = FontWeight.Bold)
-                }
-            } else {
-                OutlinedButton(
-                    onClick = onSelectFree,
-                    shape = RoundedCornerShape(22.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("switch_free_button")
-                ) {
-                    Text("Switch to Free Plan")
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Preview mode lets you explore all Premium features immediately without billing.",
+                text = if (isPremium) "Your Premium subscription is active."
+                else "Payments are not open yet. This is the first version, with more features coming.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

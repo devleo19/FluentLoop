@@ -134,6 +134,21 @@ service cloud.firestore {
         isValidTimestamp(data.createdAt);
     }
 
+    // One interview day, then two days off, counted from activation.
+    function interviewDay(data) {
+      return int((request.time.toMillis() - data.subscriptionStartedAt.toMillis()) / 86400000);
+    }
+
+    function canStartInterview(data) {
+      return data.subscriptionTier == 'PREMIUM' &&
+        data.subscriptionEndsAt > request.time &&
+        data.subscriptionStartedAt <= request.time &&
+        interviewDay(data) % 3 == 0 &&
+        (!('lastInterviewAt' in data) ||
+          data.lastInterviewAt.toMillis() <
+            data.subscriptionStartedAt.toMillis() + interviewDay(data) * 86400000);
+    }
+
     // 1. User Profiles (strictly private to owner)
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
@@ -144,6 +159,7 @@ service cloud.firestore {
         incoming().userId == request.auth.uid &&
         incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'proficiencyLevel', 'subscriptionTier', 'createdAt', 'updatedAt']) &&
         incoming().keys().hasOnly(['userId', 'displayName', 'preferredLanguage', 'proficiencyLevel', 'interests', 'subscriptionTier', 'dailyAiSessionsUsed', 'totalSpeakingMinutes', 'completedConversations', 'completedInterviews', 'vocabScore', 'grammarScore', 'confidenceScore', 'streakDays', 'weeklyMinutes', 'createdAt', 'updatedAt']) &&
+        incoming().subscriptionTier == 'FREE' &&
         isValidUserProfile(incoming());
 
       allow update: if isOwner(userId) &&
@@ -153,10 +169,18 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'preferredLanguage', 'proficiencyLevel', 'interests',
-          'subscriptionTier', 'dailyAiSessionsUsed', 'totalSpeakingMinutes',
+          'dailyAiSessionsUsed', 'totalSpeakingMinutes',
           'completedConversations', 'completedInterviews', 'vocabScore',
           'grammarScore', 'confidenceScore', 'streakDays', 'weeklyMinutes', 'updatedAt'
         ]);
+
+      // Claiming today's interview. Subscription fields are written only by the Admin SDK.
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastInterviewAt', 'updatedAt']) &&
+        incoming().lastInterviewAt == request.time &&
+        incoming().updatedAt == request.time &&
+        canStartInterview(existing());
 
       allow delete: if isOwner(userId) && isValidId(userId);
 

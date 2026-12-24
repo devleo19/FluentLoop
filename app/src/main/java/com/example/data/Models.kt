@@ -27,11 +27,28 @@ data class UserProfile(
     val confidenceScore: Long = 48L,
     val streakDays: Long = 0L,
     val weeklyMinutes: List<Long> = listOf(0L, 0L, 0L, 0L, 0L, 0L, 0L),
+    // Written only by the admin (payment approval).
+    val subscriptionStartedAt: Timestamp? = null,
+    val subscriptionEndsAt: Timestamp? = null,
+    val lastInterviewAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
-    val premiumActive: Boolean get() = subscriptionTier == "PREMIUM"
+    val premiumActive: Boolean
+        get() = subscriptionTier == "PREMIUM" &&
+            (subscriptionEndsAt?.toDate()?.time ?: 0L) > System.currentTimeMillis()
+
+    /** One interview day, then two days off. Firestore rules enforce the same schedule. */
+    fun canStartInterview(now: Long = System.currentTimeMillis()): Boolean {
+        val start = subscriptionStartedAt?.toDate()?.time ?: return false
+        if (!premiumActive || now < start) return false
+        val day = (now - start) / DAY_MS
+        val lastInterview = lastInterviewAt?.toDate()?.time ?: 0L
+        return day % 3 == 0L && lastInterview < start + day * DAY_MS
+    }
 }
+
+private const val DAY_MS = 86_400_000L
 
 @Keep
 @IgnoreExtraProperties
