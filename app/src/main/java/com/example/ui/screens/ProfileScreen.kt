@@ -58,7 +58,7 @@ fun ProfileScreen(
 ) {
     var editing by remember { mutableStateOf(false) }
     var draftName by remember(profile.displayName) { mutableStateOf(profile.displayName) }
-    var draftLanguage by remember(profile.preferredLanguage) { mutableStateOf(profile.preferredLanguage) }
+    val draftLanguage = "English"
     var draftLevel by remember(profile.proficiencyLevel) { mutableStateOf(profile.proficiencyLevel) }
     val achievements = remember(profile) { FluentLoopCatalog.computeAchievements(profile) }
     val dayLabels = listOf("M", "T", "W", "T", "F", "S", "S")
@@ -104,7 +104,7 @@ fun ProfileScreen(
                             }
                         }
                         Text(
-                            text = "${profile.preferredLanguage} • ${profile.proficiencyLevel}",
+                            text = "English • ${profile.proficiencyLevel}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -283,7 +283,7 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = if (profile.premiumActive) "Unlimited AI practice & HR Interview Lab"
+                                text = if (profile.premiumActive) "AI HR Interview Lab unlocked"
                                 else "Tap to compare plans & unlock HR Interviewer",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -327,12 +327,6 @@ fun ProfileScreen(
                                 label = { Text("Display Name") },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Text("Preferred Language", style = MaterialTheme.typography.labelLarge)
-                            ScrollableChipPicker(
-                                options = FluentLoopCatalog.supportedLanguages,
-                                selected = draftLanguage,
-                                onSelect = { draftLanguage = it }
-                            )
                             Text("Proficiency Level", style = MaterialTheme.typography.labelLarge)
                             ScrollableChipPicker(
                                 options = FluentLoopCatalog.proficiencyLevels,
@@ -354,7 +348,7 @@ fun ProfileScreen(
                             }
                         } else {
                             Text(
-                                text = "Practicing ${profile.preferredLanguage} at ${profile.proficiencyLevel} level.",
+                                text = "Practicing English at ${profile.proficiencyLevel} level.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

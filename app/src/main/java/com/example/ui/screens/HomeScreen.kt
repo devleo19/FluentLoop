@@ -48,7 +48,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ConversationRoom
-import com.example.data.FREE_DAILY_AI_LIMIT
 import com.example.data.PracticeSession
 import com.example.data.UserProfile
 import com.example.ui.components.PremiumBadge
@@ -60,7 +59,6 @@ fun HomeScreen(
     recentSessions: List<PracticeSession>,
     activeRooms: List<ConversationRoom>,
     onOpenFindPartner: () -> Unit,
-    onOpenAiPractice: () -> Unit,
     onOpenInterviewLab: () -> Unit,
     onOpenRoom: (String) -> Unit,
     onOpenPaywall: () -> Unit
@@ -91,7 +89,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = "Ready to speak ${profile.preferredLanguage} today?",
+                            text = "Ready to speak English today?",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -183,17 +181,13 @@ fun HomeScreen(
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = if (profile.premiumActive) {
-                                    "Unlimited AI chats & HR interviews unlocked."
-                                } else {
-                                    "${(FREE_DAILY_AI_LIMIT - profile.dailyAiSessionsUsed).coerceAtLeast(0)} of $FREE_DAILY_AI_LIMIT free AI chats left today."
-                                },
+                                text = "Meet a learner and practice speaking English.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
-                                onClick = onOpenAiPractice,
+                                onClick = onOpenFindPartner,
                                 shape = RoundedCornerShape(18.dp),
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -291,17 +285,6 @@ fun HomeScreen(
                             .testTag("quick_find_partner")
                     )
                     QuickPracticeCard(
-                        title = "AI Chat",
-                        subtitle = "Roleplays",
-                        icon = Icons.Rounded.AutoAwesome,
-                        container = MaterialTheme.colorScheme.secondaryContainer,
-                        accent = MaterialTheme.colorScheme.primary,
-                        onClick = onOpenAiPractice,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_ai_practice")
-                    )
-                    QuickPracticeCard(
                         title = "Interview",
                         subtitle = "HR coach",
                         icon = Icons.Rounded.Badge,
@@ -361,7 +344,7 @@ fun HomeScreen(
                             when (recommendation.target) {
                                 "partner" -> onOpenFindPartner()
                                 "interview" -> onOpenInterviewLab()
-                                else -> onOpenAiPractice()
+                                else -> onOpenFindPartner()
                             }
                         }
                 ) {
@@ -429,7 +412,7 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = "Try a 5-minute warm-up with Loop AI or match with another learner.",
+                                text = "Match with another learner to start.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -451,9 +434,9 @@ private data class Recommendation(val title: String, val body: String, val targe
 
 private fun buildRecommendation(profile: UserProfile): Recommendation = when {
     profile.completedConversations == 0L -> Recommendation(
-        title = "Warm up with Cozy Café Catch-Up",
-        body = "Low-pressure 5-minute AI chat designed for shy speakers.",
-        target = "ai"
+        title = "Start your first conversation",
+        body = "A short, friendly chat with another learner.",
+        target = "partner"
     )
     profile.confidenceScore < 65L -> Recommendation(
         title = "Try a Live Daily Conversation",
@@ -466,9 +449,9 @@ private fun buildRecommendation(profile: UserProfile): Recommendation = when {
         target = "interview"
     )
     else -> Recommendation(
-        title = "Challenge yourself with a Roleplay",
+        title = "Try a Roleplay or Debate",
         body = "Push your vocabulary with workplace or debate prompts.",
-        target = "ai"
+        target = "partner"
     )
 }
 

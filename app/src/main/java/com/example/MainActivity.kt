@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Home
@@ -75,7 +73,6 @@ import com.example.ui.FluentLoopViewModel
 import com.example.ui.components.FeedbackReportSheet
 import com.example.ui.components.SubscriptionPaywallSheet
 import com.example.ui.screens.AiChatScreen
-import com.example.ui.screens.AiPracticeScreen
 import com.example.ui.screens.FindPartnerScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InterviewLabScreen
@@ -95,7 +92,6 @@ private enum class LoopTab(
 ) {
     HOME("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
     PARTNER("partner", "Partner", Icons.Rounded.Forum, Icons.Outlined.Forum),
-    AI_PRACTICE("ai_practice", "AI Chat", Icons.Rounded.AutoAwesome, Icons.Outlined.AutoAwesome),
     INTERVIEW("interview", "Interview", Icons.Rounded.Badge, Icons.Outlined.Badge),
     PROFILE("profile", "Profile", Icons.Rounded.Person, Icons.Outlined.Person)
 }
@@ -217,7 +213,7 @@ private fun FluentLoopAuthenticatedApp(
             onReportAndBlock = { partnerId, reason, details ->
                 viewModel.blockAndReportPartner(partnerId, activeRoom.id, reason, details)
             },
-            onBack = viewModel::closeRoom
+            onBack = viewModel::leaveRoom
         )
         return
     }
@@ -342,7 +338,6 @@ private fun FluentLoopAuthenticatedApp(
                                     recentSessions = sessions,
                                     activeRooms = activeRooms,
                                     onOpenFindPartner = { currentTabName = LoopTab.PARTNER.name },
-                                    onOpenAiPractice = { currentTabName = LoopTab.AI_PRACTICE.name },
                                     onOpenInterviewLab = { currentTabName = LoopTab.INTERVIEW.name },
                                     onOpenRoom = viewModel::openRoom,
                                     onOpenPaywall = viewModel::openPaywall
@@ -356,12 +351,7 @@ private fun FluentLoopAuthenticatedApp(
                                     onStartMatch = viewModel::startSmartMatch,
                                     onCancelQueue = viewModel::cancelMatchQueue,
                                     onOpenRoom = viewModel::openRoom,
-                                    onFallbackToAi = { currentTabName = LoopTab.AI_PRACTICE.name }
-                                )
-                                LoopTab.AI_PRACTICE -> AiPracticeScreen(
-                                    profile = profile,
-                                    onSelectScenario = viewModel::startAiScenario,
-                                    onOpenPaywall = viewModel::openPaywall
+                                    onMatched = viewModel::openMatchedRoom
                                 )
                                 LoopTab.INTERVIEW -> InterviewLabScreen(
                                     profile = profile,

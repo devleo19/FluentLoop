@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Groups
@@ -69,9 +68,9 @@ fun FindPartnerScreen(
     onStartMatch: (language: String, level: String, activity: String, minutes: Int, interests: List<String>) -> Unit,
     onCancelQueue: () -> Unit,
     onOpenRoom: (String) -> Unit,
-    onFallbackToAi: () -> Unit
+    onMatched: (String) -> Unit
 ) {
-    var selectedLanguage by remember(profile.preferredLanguage) { mutableStateOf(profile.preferredLanguage) }
+    val selectedLanguage = "English"
     var selectedLevel by remember(profile.proficiencyLevel) { mutableStateOf(profile.proficiencyLevel) }
     var selectedActivity by remember { mutableStateOf(FluentLoopCatalog.roomActivities.first()) }
     var selectedMinutes by remember { mutableIntStateOf(10) }
@@ -80,7 +79,7 @@ fun FindPartnerScreen(
     // Automatically open room if someone matched us while we waited
     LaunchedEffect(myQueueEntry?.status, myQueueEntry?.roomId) {
         if (myQueueEntry?.status == "MATCHED" && myQueueEntry.roomId.isNotBlank()) {
-            onOpenRoom(myQueueEntry.roomId)
+            onMatched(myQueueEntry.roomId)
         }
     }
 
@@ -147,7 +146,7 @@ fun FindPartnerScreen(
                             text = if (count > 0) {
                                 "$count compatible learner${if (count == 1) "" else "s"} ready to talk right now!"
                             } else {
-                                "Join the queue or jump straight into Loop AI with zero wait."
+                                "Join the queue and we'll pair you with the next learner."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -223,19 +222,6 @@ fun FindPartnerScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Spacer(modifier = Modifier.height(14.dp))
-                            Button(
-                                onClick = onFallbackToAi,
-                                shape = RoundedCornerShape(18.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("queue_practice_ai_button")
-                            ) {
-                                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Practice with Loop AI Instead", fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(
                                 onClick = onCancelQueue,
                                 shape = RoundedCornerShape(18.dp),
@@ -253,13 +239,6 @@ fun FindPartnerScreen(
                 // Match Preferences Form
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Preferred Language", style = MaterialTheme.typography.titleMedium)
-                        ScrollableChipPicker(
-                            options = FluentLoopCatalog.supportedLanguages,
-                            selected = selectedLanguage,
-                            onSelect = { selectedLanguage = it }
-                        )
-
                         Text("Proficiency Level", style = MaterialTheme.typography.titleMedium)
                         ScrollableChipPicker(
                             options = FluentLoopCatalog.proficiencyLevels,
@@ -353,18 +332,6 @@ fun FindPartnerScreen(
                             }
                         }
 
-                        OutlinedButton(
-                            onClick = onFallbackToAi,
-                            shape = RoundedCornerShape(22.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                                .testTag("no_wait_ai_button")
-                        ) {
-                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Or Chat with Loop AI Right Now")
-                        }
                     }
                 }
             }

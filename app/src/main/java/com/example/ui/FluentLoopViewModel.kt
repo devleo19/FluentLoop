@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.AiCoachService
 import com.example.data.ChatMessage
 import com.example.data.ConversationRoom
-import com.example.data.FREE_DAILY_AI_LIMIT
 import com.example.data.FluentLoopRepository
 import com.example.data.InterviewConfig
 import com.example.data.MatchQueueEntry
@@ -125,7 +124,7 @@ class FluentLoopViewModel(
     val currentRoom: StateFlow<ConversationRoom?> = _selectedRoomId
         .flatMapLatest { roomId ->
             if (roomId.isNullOrBlank()) flowOf(null)
-            else repository.observeRoom(roomId)
+            else repository.observeRoom(roomId).map { it?.takeIf { room -> room.status == "ACTIVE" } }
         }
         .catch { error ->
             val fsError = generateSequence(error) { it.cause }
@@ -194,8 +193,19 @@ class FluentLoopViewModel(
         _selectedRoomId.value = roomId
     }
 
-    fun closeRoom() {
+    /** Opens a new match once: the queue entry is removed so it can't pull the user back in. */
+    fun openMatchedRoom(roomId: String) {
+        _selectedRoomId.value = roomId
+        viewModelScope.launch { repository.cancelQueue() }
+    }
+
+    fun leaveRoom() {
+        val roomId = _selectedRoomId.value ?: return
         _selectedRoomId.value = null
+        viewModelScope.launch {
+            repository.cancelQueue()
+            repository.completeRoom(roomId)
+        }
     }
 
     fun updatePreferences(
@@ -239,10 +249,10 @@ class FluentLoopViewModel(
             _matchingBusy.value = false
             result.onSuccess { matchedRoomId ->
                 if (!matchedRoomId.isNullOrBlank()) {
-                    _selectedRoomId.value = matchedRoomId
+                    openMatchedRoom(matchedRoomId)
                     _bannerMessage.value = "Partner found! You're in a live speaking room."
                 } else {
-                    _bannerMessage.value = "You're in the smart queue—we'll pair you automatically, or chat with Loop AI right now!"
+                    _bannerMessage.value = "You're in the queue. We'll pair you automatically."
                 }
             }.onFailure {
                 _bannerMessage.value = it.localizedMessage ?: "Matchmaking hit a snag. Try again!"
@@ -324,41 +334,6 @@ class FluentLoopViewModel(
             }
             _bannerMessage.value = "Partner reported and blocked. Your safety comes first."
         }
-    }
-
-    // --- AI Conversation Partner ---
-
-    fun startAiScenario(scenario: SpeakingScenario) {
-        val profile = currentProfile()
-        if (scenario.premiumOnly && !profile.premiumActive) {
-            _showPaywall.value = true
-            return
-        }
-        if (!profile.premiumActive && profile.dailyAiSessionsUsed >= FREE_DAILY_AI_LIMIT) {
-            _showPaywall.value = true
-            _bannerMessage.value = "You used all $FREE_DAILY_AI_LIMIT Free AI chats for today. Unlock Premium for unlimited speaking!"
-            return
-        }
-
-        viewModelScope.launch {
-            repository.incrementAiSessionsUsed()
-        }
-
-        _aiSession.value = AiSessionState(
-            active = true,
-            isInterview = false,
-            scenario = scenario,
-            language = profile.preferredLanguage,
-            proficiencyLevel = profile.proficiencyLevel,
-            messages = listOf(
-                ChatMessage(
-                    id = UUID.randomUUID().toString(),
-                    isUser = false,
-                    text = scenario.opener
-                )
-            ),
-            startedAtMs = System.currentTimeMillis()
-        )
     }
 
     // --- AI HR Interviewer (Premium) ---

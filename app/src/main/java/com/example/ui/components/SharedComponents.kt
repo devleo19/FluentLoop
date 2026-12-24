@@ -443,7 +443,6 @@ fun SubscriptionPaywallSheet(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     PlanBullet("Smart live conversation matching")
-                    PlanBullet("3 AI conversation sessions / day")
                     PlanBullet("Selected roleplays & debates")
                     PlanBullet("Core progress tracking")
                 }
