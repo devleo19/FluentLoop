@@ -301,6 +301,50 @@ object FluentLoopCatalog {
         )
     )
 
+    private val roomQuestions = mapOf(
+        "Daily Conversations" to listOf(
+            "What's one small thing that made your week better?",
+            "What does a normal day look like for you?",
+            "What food could you eat every day?",
+            "What did you want to be when you were a child?",
+            "What do you do when you have a free day?",
+            "Which place in your city do you like most?"
+        ),
+        "Funny Scenarios" to listOf(
+            "If your pet could talk, what would it complain about?",
+            "You wake up as the president for one day. What do you do first?",
+            "What is the funniest excuse you can give for being late?",
+            "If your phone could talk, what would it say about you?",
+            "You can only speak in questions for one minute. Ask your partner something!"
+        ),
+        "Roleplays" to listOf(
+            "One of you is a waiter, the other is a hungry customer. Order a meal.",
+            "You are at the airport and your bag is lost. Talk to the staff.",
+            "One of you is a tourist asking for directions. Help them.",
+            "You are returning a broken phone to a shop. Explain the problem.",
+            "One of you is a hotel receptionist. Check the guest in."
+        ),
+        "Debates" to listOf(
+            "Should every job have a 4-day week?",
+            "Is online study better than going to university?",
+            "Is it better to live in a big city or a small town?",
+            "Should phones be banned in class?",
+            "Is money more important than free time?"
+        ),
+        "Change My Mind" to listOf(
+            "Pineapple belongs on pizza. Change my mind!",
+            "Cats are better than dogs. Change my mind!",
+            "Winter is better than summer. Change my mind!",
+            "Books are always better than movies. Change my mind!",
+            "Mornings are the best part of the day. Change my mind!"
+        ),
+    )
+
+    fun nextQuestion(activity: String, current: String): String {
+        val questions = roomQuestions[activity] ?: roomQuestions.getValue("Daily Conversations")
+        return questions.filter { it != current }.random()
+    }
+
     fun starterPromptForActivity(activity: String): String = when (activity) {
         "Funny Scenarios" -> "Imagine your pet could speak for 10 minutes—what's the first complaint it would make?"
         "Roleplays" -> "You just checked into a sunny hotel, and your room has a surprise view. Start the conversation!"

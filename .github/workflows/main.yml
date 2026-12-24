@@ -36,6 +36,8 @@ jobs:
         run: chmod +x gradlew || true
 
       - name: Build Debug APK
+        env:
+          AGORA_APP_ID: ${{ secrets.AGORA_APP_ID }}
         run: gradle assembleDebug --stacktrace
 
       - name: Upload APK Artifact

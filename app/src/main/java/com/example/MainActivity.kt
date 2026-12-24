@@ -170,7 +170,6 @@ private fun FluentLoopAuthenticatedApp(
     val waitingPartners by viewModel.waitingPartners.collectAsStateWithLifecycle()
     val activeRooms by viewModel.activeRooms.collectAsStateWithLifecycle()
     val currentRoom by viewModel.currentRoom.collectAsStateWithLifecycle()
-    val currentRoomMessages by viewModel.currentRoomMessages.collectAsStateWithLifecycle()
     val aiSession by viewModel.aiSession.collectAsStateWithLifecycle()
     val latestReport by viewModel.latestReport.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
@@ -205,10 +204,8 @@ private fun FluentLoopAuthenticatedApp(
     if (activeRoom != null) {
         LiveRoomScreen(
             room = activeRoom,
-            messages = currentRoomMessages,
             currentUserId = currentUserId,
-            onSendMessage = viewModel::sendLiveRoomMessage,
-            onToggleVideo = viewModel::toggleLiveRoomVideo,
+            onChangeTopic = viewModel::changeRoomTopic,
             onFinishRoom = viewModel::finishLiveRoom,
             onReportAndBlock = { partnerId, reason, details ->
                 viewModel.blockAndReportPartner(partnerId, activeRoom.id, reason, details)

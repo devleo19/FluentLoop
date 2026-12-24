@@ -2,6 +2,14 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.text.style.TextAlign
+import com.example.BuildConfig
+import com.example.voice.VoiceCall
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,28 +23,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -60,8 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -69,17 +67,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.data.ConversationRoom
 import com.example.data.FluentLoopCatalog
-import com.example.data.RoomMessage
-import com.example.voice.VoiceCoachHelper
 import kotlinx.coroutines.delay
 
 @Composable
 fun LiveRoomScreen(
     room: ConversationRoom,
-    messages: List<RoomMessage>,
     currentUserId: String,
-    onSendMessage: (String) -> Unit,
-    onToggleVideo: () -> Unit,
+    onChangeTopic: (String) -> Unit,
     onFinishRoom: (durationSeconds: Long, confidenceRating: Int) -> Unit,
     onReportAndBlock: (partnerId: String, reason: String, details: String) -> Unit,
     onBack: () -> Unit
@@ -87,20 +81,21 @@ fun LiveRoomScreen(
     BackHandler { onBack() }
 
     val context = LocalContext.current
-    val voiceHelper = remember { VoiceCoachHelper(context) }
-    DisposableEffect(Unit) { onDispose { voiceHelper.release() } }
-
     var elapsedSeconds by remember { mutableLongStateOf(0L) }
-    var draft by remember { mutableStateOf("") }
-    var listening by remember { mutableStateOf(false) }
-    var voiceNotice by remember { mutableStateOf<String?>(null) }
+    var callStatus by remember { mutableStateOf("Allow the microphone to join the call.") }
+    var muted by remember { mutableStateOf(false) }
+    var speakerOn by remember { mutableStateOf(true) }
+    var category by remember(room.id) { mutableStateOf(room.activityType) }
+    val call = remember(room.id) {
+        VoiceCall(context, BuildConfig.AGORA_APP_ID) { callStatus = it }
+    }
+    DisposableEffect(room.id) { onDispose { call.leave() } }
     var menuOpen by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var showReportDialog by remember { mutableStateOf(false) }
     var selectedReason by remember { mutableStateOf(FluentLoopCatalog.reportReasons.first()) }
     var reportDetails by remember { mutableStateOf("") }
     var confidenceRating by remember { mutableIntStateOf(78) }
-    val listState = rememberLazyListState()
 
     val partnerUid = room.memberUids.firstOrNull { it != currentUserId }.orEmpty()
     val partnerName = room.memberNames.getOrNull(
@@ -114,34 +109,19 @@ fun LiveRoomScreen(
         }
     }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
-        }
-    }
-
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            listening = true
-            voiceNotice = "Listening..."
-            voiceHelper.startListening(
-                language = room.language,
-                onPartial = { draft = it },
-                onResult = { result ->
-                    listening = false
-                    voiceNotice = null
-                    draft = result
-                },
-                onError = { err ->
-                    listening = false
-                    voiceNotice = err
-                }
-            )
-        } else {
-            voiceNotice = "Allow microphone access to dictate your speech."
-        }
+        if (granted) call.join(room.id)
+        else callStatus = "Microphone permission is needed for the voice call."
+    }
+
+    LaunchedEffect(room.id) {
+        val granted = ContextCompat.checkSelfPermission(
+            context, Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) call.join(room.id)
+        else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     Column(
@@ -149,7 +129,6 @@ fun LiveRoomScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
-            .imePadding()
     ) {
         // Room Header
         Surface(
@@ -188,13 +167,6 @@ fun LiveRoomScreen(
                         )
                     }
                 }
-                IconButton(onClick = onToggleVideo, modifier = Modifier.testTag("room_video_toggle")) {
-                    Icon(
-                        imageVector = if (room.videoEnabled) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
-                        contentDescription = if (room.videoEnabled) "Disable video" else "Enable video",
-                        tint = if (room.videoEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
                 Box {
                     IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("room_safety_menu")) {
                         Icon(Icons.Rounded.MoreVert, contentDescription = "Safety options")
@@ -222,213 +194,95 @@ fun LiveRoomScreen(
             }
         }
 
-        // Video Status Banner + Starter Topic
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (room.videoEnabled) {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Optional video mode enabled for this room.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            }
-
-            if (room.topicPrompt.isNotBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = "TOPIC SPARK",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = room.topicPrompt,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                }
-            }
-        }
-
-        // Live Messages Transcript
-        LazyColumn(
-            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .widthIn(max = 680.dp)
-                .align(Alignment.CenterHorizontally),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (messages.isEmpty()) {
-                item {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 680.dp)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Say hello to $partnerName using the mic or text below!",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 20.dp)
+                        text = "TALK ABOUT THIS",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                }
-            } else {
-                items(messages, key = { it.id }) { msg ->
-                    val mine = msg.senderId == currentUserId
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = room.topicPrompt,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(
-                                topStart = 20.dp,
-                                topEnd = 20.dp,
-                                bottomStart = if (mine) 20.dp else 6.dp,
-                                bottomEnd = if (mine) 6.dp else 20.dp
-                            ),
-                            color = if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest,
-                            modifier = Modifier.widthIn(max = 300.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                if (!mine) {
-                                    Text(
-                                        text = msg.senderName,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                Text(
-                                    text = msg.text,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                        FluentLoopCatalog.roomActivities.forEach { type ->
+                            FilterChip(
+                                selected = type == category,
+                                onClick = {
+                                    category = type
+                                    onChangeTopic(FluentLoopCatalog.nextQuestion(type, room.topicPrompt))
+                                },
+                                label = { Text(type) }
+                            )
                         }
+                    }
+                    Button(
+                        onClick = {
+                            onChangeTopic(FluentLoopCatalog.nextQuestion(category, room.topicPrompt))
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("room_next_question")
+                    ) {
+                        Text("Change question")
                     }
                 }
             }
-        }
 
-        if (voiceNotice != null) {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = voiceNotice.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
+                text = callStatus,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
             )
-        }
-
-        // Composer Row
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconButton(
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
                     onClick = {
-                        if (listening) {
-                            voiceHelper.stopListening()
-                            listening = false
-                            voiceNotice = null
-                        } else {
-                            val hasPerm = ContextCompat.checkSelfPermission(
-                                context, Manifest.permission.RECORD_AUDIO
-                            ) == PackageManager.PERMISSION_GRANTED
-                            if (hasPerm) {
-                                listening = true
-                                voiceNotice = "Listening..."
-                                voiceHelper.startListening(
-                                    language = room.language,
-                                    onPartial = { draft = it },
-                                    onResult = { result ->
-                                        listening = false
-                                        voiceNotice = null
-                                        draft = result
-                                    },
-                                    onError = { err ->
-                                        listening = false
-                                        voiceNotice = err
-                                    }
-                                )
-                            } else {
-                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            }
-                        }
+                        muted = !muted
+                        call.setMuted(muted)
                     },
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(
-                            if (listening) MaterialTheme.colorScheme.errorContainer
-                            else MaterialTheme.colorScheme.secondaryContainer
-                        )
-                        .testTag("room_mic_button")
+                    modifier = Modifier.testTag("room_mic_button")
                 ) {
-                    Icon(
-                        imageVector = if (listening) Icons.Rounded.MicOff else Icons.Rounded.Mic,
-                        contentDescription = if (listening) "Stop listening" else "Speak message",
-                        tint = if (listening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+                    Icon(if (muted) Icons.Rounded.MicOff else Icons.Rounded.Mic, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (muted) "Unmute" else "Mute")
                 }
-
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    placeholder = { Text("Speak or type...") },
-                    shape = RoundedCornerShape(22.dp),
-                    maxLines = 3,
-                    modifier = Modifier.weight(1f)
-                )
-
-                IconButton(
+                OutlinedButton(
                     onClick = {
-                        if (draft.isNotBlank()) {
-                            onSendMessage(draft)
-                            draft = ""
-                        }
-                    },
-                    enabled = draft.isNotBlank(),
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(
-                            if (draft.isNotBlank()) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant
-                        )
-                        .testTag("room_send_button")
+                        speakerOn = !speakerOn
+                        call.setSpeaker(speakerOn)
+                    }
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = "Send message",
-                        tint = if (draft.isNotBlank()) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(if (speakerOn) "Speaker: on" else "Speaker: off")
                 }
             }
+            Text(
+                text = "Calls are live and not recorded.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 
