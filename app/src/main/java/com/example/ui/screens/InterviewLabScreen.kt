@@ -53,7 +53,7 @@ fun InterviewLabScreen(
 ) {
     var position by remember { mutableStateOf(FluentLoopCatalog.interviewPositions.first()) }
     var experienceLevel by remember { mutableStateOf(FluentLoopCatalog.experienceLevels.first()) }
-    var language by remember(profile.preferredLanguage) { mutableStateOf(profile.preferredLanguage) }
+    val language = "English"
     var difficulty by remember { mutableStateOf("Standard") }
     var interviewType by remember { mutableStateOf("HR Interview") }
 
@@ -189,12 +189,6 @@ fun InterviewLabScreen(
                             onSelect = { difficulty = it }
                         )
 
-                        Text("Interview Language", style = MaterialTheme.typography.titleMedium)
-                        ScrollableChipPicker(
-                            options = FluentLoopCatalog.supportedLanguages,
-                            selected = language,
-                            onSelect = { language = it }
-                        )
                     }
                 }
             }

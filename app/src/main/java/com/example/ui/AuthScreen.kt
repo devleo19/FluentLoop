@@ -286,7 +286,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Your cozy space to chat with real learners, practice with Loop AI, and nail job interviews.",
+                    text = "Your cozy space to speak English with real learners and nail job interviews.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -297,13 +297,7 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
                 WelcomePillar(
                     icon = Icons.Rounded.Forum,
                     title = "Smart Partner Matching",
-                    subtitle = "No empty rooms—get paired fast or jump right into AI chat."
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                WelcomePillar(
-                    icon = Icons.Rounded.AutoAwesome,
-                    title = "Kind AI Speaking Partner",
-                    subtitle = "Natural conversations first, gentle feedback after."
+                    subtitle = "No empty rooms—get paired with another learner."
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 WelcomePillar(

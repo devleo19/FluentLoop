@@ -6,7 +6,6 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 
-const val FREE_DAILY_AI_LIMIT = 3
 
 @Keep
 @IgnoreExtraProperties
