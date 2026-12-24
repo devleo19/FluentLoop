@@ -195,3 +195,50 @@ test("Matchmaking queue allows matching WAITING entries and denies unfiltered re
     aliceDb.collection("rooms").doc("room_1").collection("messages").where("memberUids", "array-contains", ALICE_UID).get()
   );
 });
+
+const DAY = 86400000;
+
+async function seedUser(extra) {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const past = new Date(Date.now() - 60 * DAY);
+    await ctx.firestore().collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID, displayName: "Alice", preferredLanguage: "English",
+      proficiencyLevel: "Intermediate", subscriptionTier: "FREE",
+      createdAt: past, updatedAt: past, ...extra,
+    });
+  });
+  return testEnv.authenticatedContext(ALICE_UID).firestore().collection("users").doc(ALICE_UID);
+}
+
+const premium = (daysAgo, extra = {}) => ({
+  subscriptionTier: "PREMIUM",
+  subscriptionStartedAt: new Date(Date.now() - daysAgo * DAY - 3600000),
+  subscriptionEndsAt: new Date(Date.now() + (30 - daysAgo) * DAY),
+  ...extra,
+});
+
+const claim = (ref) => {
+  const app = require("firebase/compat/app");
+  const { FieldValue } = (app.default || app).firestore;
+  return ref.update({ lastInterviewAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+};
+
+test("Users cannot grant themselves Premium or edit subscription dates", async () => {
+  const ref = await seedUser({});
+  await assertFails(ref.update({ subscriptionTier: "PREMIUM", updatedAt: new Date() }));
+  await assertFails(ref.update({ subscriptionEndsAt: new Date(Date.now() + DAY), updatedAt: new Date() }));
+});
+
+test("Interview allowed once on day 0 and day 3", async () => {
+  for (const day of [0, 3]) {
+    const ref = await seedUser(premium(day));
+    await assertSucceeds(claim(ref));
+    await assertFails(claim(ref));
+  }
+});
+
+test("Interview refused on off days, when expired, and for free users", async () => {
+  for (const data of [premium(1), premium(2), premium(33), {}]) {
+    await assertFails(claim(await seedUser(data)));
+  }
+});

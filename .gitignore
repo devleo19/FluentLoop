@@ -18,3 +18,7 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+
+# Firebase Admin keys must never be committed
+*serviceAccount*.json
+*firebase-adminsdk*.json

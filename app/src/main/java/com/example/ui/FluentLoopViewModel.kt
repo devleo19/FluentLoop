@@ -214,23 +214,6 @@ class FluentLoopViewModel(
         }
     }
 
-    fun switchPlan(premium: Boolean) {
-        viewModelScope.launch {
-            val target = if (premium) "PREMIUM" else "FREE"
-            val result = repository.updateSubscriptionTier(target)
-            if (result.isSuccess) {
-                _showPaywall.value = false
-                _bannerMessage.value = if (premium) {
-                    "FluentLoop Premium unlocked (preview mode)!"
-                } else {
-                    "Switched back to Free plan."
-                }
-            } else {
-                _bannerMessage.value = "Could not update subscription tier."
-            }
-        }
-    }
-
     // --- Smart Speaking Matchmaking ---
 
     fun startSmartMatch(
@@ -386,7 +369,27 @@ class FluentLoopViewModel(
             _showPaywall.value = true
             return
         }
+        if (!profile.canStartInterview()) {
+            _bannerMessage.value = "No interview available today: one interview day, then two days off."
+            return
+        }
+        if (claimingInterview) return
+        claimingInterview = true
 
+        viewModelScope.launch {
+            val claimed = repository.claimInterview()
+            claimingInterview = false
+            if (claimed.isSuccess) {
+                openInterview(config)
+            } else {
+                _bannerMessage.value = "Could not start the interview. Please try again."
+            }
+        }
+    }
+
+    private var claimingInterview = false
+
+    private fun openInterview(config: InterviewConfig) {
         val greeting = aiCoach.openingInterviewGreeting(config)
         _aiSession.value = AiSessionState(
             active = true,

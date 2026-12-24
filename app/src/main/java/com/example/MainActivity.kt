@@ -393,8 +393,6 @@ private fun FluentLoopAuthenticatedApp(
     if (showPaywall) {
         SubscriptionPaywallSheet(
             isPremium = profile.premiumActive,
-            onSelectPremium = { viewModel.switchPlan(true) },
-            onSelectFree = { viewModel.switchPlan(false) },
             onDismiss = viewModel::dismissPaywall
         )
     }
