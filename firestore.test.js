@@ -242,3 +242,20 @@ test("Interview refused on off days, when expired, and for free users", async ()
     await assertFails(claim(await seedUser(data)));
   }
 });
+
+test("Queue owner can read a missing entry, then delete and rejoin", async () => {
+  const ref = testEnv.authenticatedContext(ALICE_UID).firestore().collection("matchQueue").doc(ALICE_UID);
+  const entry = () => {
+    const now = new Date(Date.now() - 1000);
+    return {
+      userId: ALICE_UID, displayName: "Alice", language: "English", proficiencyLevel: "Intermediate",
+      activityType: "Daily Conversations", sessionMinutes: 10, interests: ["Travel"],
+      status: "WAITING", roomId: "", createdAt: now, updatedAt: now,
+    };
+  };
+  await assertSucceeds(ref.get());
+  await assertSucceeds(ref.delete());
+  await assertSucceeds(ref.set(entry()));
+  await assertSucceeds(ref.delete());
+  await assertSucceeds(ref.set(entry()));
+});

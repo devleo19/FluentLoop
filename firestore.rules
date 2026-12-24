@@ -225,8 +225,10 @@ service cloud.firestore {
 
     // 2. Smart Speaking Matchmaking Queue
     match /matchQueue/{queueId} {
+      // The owner listens before the entry exists, so a missing document must be readable.
       allow get: if isSignedIn() && isValidId(queueId) &&
-        (existing().userId == request.auth.uid || existing().status == 'WAITING');
+        (queueId == request.auth.uid ||
+          (resource != null && resource.data.status == 'WAITING'));
       allow list: if isSignedIn() &&
         (resource.data.status == 'WAITING' || resource.data.userId == request.auth.uid);
 

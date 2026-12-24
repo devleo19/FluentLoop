@@ -167,6 +167,8 @@ class FluentLoopViewModel(
     init {
         viewModelScope.launch {
             repository.ensureUserProfile(initialDisplayName)
+            // A search from a previous app run is no longer live.
+            repository.cancelQueue()
         }
     }
 
