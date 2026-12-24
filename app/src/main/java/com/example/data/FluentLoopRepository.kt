@@ -550,6 +550,25 @@ class FluentLoopRepository(private val db: FirebaseFirestore) {
         }
     }
 
+    suspend fun updateRoomTopic(roomId: String, topic: String): Result<Unit> {
+        val path = "rooms/$roomId"
+        return try {
+            requireUserId()
+            db.collection("rooms").document(roomId).update(
+                mapOf(
+                    "topicPrompt" to topic.take(300),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun completeRoom(roomId: String): Result<Unit> {
         val path = "rooms/$roomId"
         return try {

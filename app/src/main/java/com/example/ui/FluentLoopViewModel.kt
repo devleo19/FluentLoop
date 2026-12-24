@@ -268,32 +268,17 @@ class FluentLoopViewModel(
         }
     }
 
-    fun sendLiveRoomMessage(text: String) {
-        val room = currentRoom.value ?: return
-        val profile = currentProfile()
-        if (text.isBlank()) return
+    fun changeRoomTopic(question: String) {
+        val roomId = _selectedRoomId.value ?: return
         viewModelScope.launch {
-            repository.sendRoomMessage(
-                roomId = room.id,
-                memberUids = room.memberUids,
-                senderName = profile.displayName.ifBlank { "Learner" },
-                text = text
-            ).onFailure {
-                _bannerMessage.value = "Message failed to send."
-            }
-        }
-    }
-
-    fun toggleLiveRoomVideo() {
-        val room = currentRoom.value ?: return
-        viewModelScope.launch {
-            repository.toggleRoomVideo(room.id, !room.videoEnabled)
+            repository.updateRoomTopic(roomId, question)
+                .onFailure { _bannerMessage.value = "Could not change the question." }
         }
     }
 
     fun finishLiveRoom(durationSeconds: Long, confidenceRating: Int) {
         val room = currentRoom.value ?: return
-        val msgCount = currentRoomMessages.value.count { it.senderId == currentUserId }.toLong()
+        val msgCount = 0L
         viewModelScope.launch {
             repository.completeRoom(room.id)
             val report = SessionFeedbackReport(
