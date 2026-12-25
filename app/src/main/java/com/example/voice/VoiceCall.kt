@@ -8,10 +8,13 @@ import io.agora.rtc2.IRtcEngineEventHandler
 import io.agora.rtc2.RtcEngine
 import io.agora.rtc2.RtcEngineConfig
 
+private const val TOKEN_SECONDS = 3600
+
 /** Live audio call for one room. Nothing is recorded. */
 class VoiceCall(
     private val context: Context,
     private val appId: String,
+    private val certificate: String,
     private val onStatus: (String) -> Unit
 ) {
     private var engine: RtcEngine? = null
@@ -28,6 +31,10 @@ class VoiceCall(
             Log.e("VoiceCall", "Agora error $err")
             // 101 = invalid app ID, 109/110 = token required or expired.
             if (err == 101 || err == 109 || err == 110) onStatus("Voice call failed (error $err).")
+        }
+
+        override fun onConnectionStateChanged(state: Int, reason: Int) {
+            if (state == Constants.CONNECTION_STATE_FAILED) onStatus("Voice call failed (reason $reason).")
         }
     }
 
@@ -52,7 +59,11 @@ class VoiceCall(
             options.publishMicrophoneTrack = true
             options.autoSubscribeAudio = true
             onStatus("Connecting...")
-            rtc.joinChannel(null, channel, 0, options)
+            // No certificate means the Agora project accepts the App ID alone.
+            val token = if (certificate.isBlank()) null
+            else AgoraToken.build(appId, certificate, channel, TOKEN_SECONDS)
+            val result = rtc.joinChannel(token, channel, 0, options)
+            if (result != 0) onStatus("Voice call failed (error $result).")
         } catch (e: Exception) {
             Log.e("VoiceCall", "Could not start voice call", e)
             onStatus("Could not start the voice call.")

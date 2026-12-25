@@ -38,6 +38,7 @@ jobs:
       - name: Build Debug APK
         env:
           AGORA_APP_ID: ${{ secrets.AGORA_APP_ID }}
+          AGORA_APP_CERTIFICATE: ${{ secrets.AGORA_APP_CERTIFICATE }}
         run: gradle assembleDebug --stacktrace
 
       - name: Upload APK Artifact

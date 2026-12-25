@@ -18,6 +18,8 @@ android {
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
+    // Testing only: a certificate inside the APK can be extracted.
+    buildConfigField("String", "AGORA_APP_CERTIFICATE", "\"${System.getenv("AGORA_APP_CERTIFICATE") ?: ""}\"")
     buildConfigField("String", "AGORA_APP_ID", "\"${System.getenv("AGORA_APP_ID") ?: ""}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
