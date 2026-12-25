@@ -87,7 +87,7 @@ fun LiveRoomScreen(
     var speakerOn by remember { mutableStateOf(true) }
     var category by remember(room.id) { mutableStateOf(room.activityType) }
     val call = remember(room.id) {
-        VoiceCall(context, BuildConfig.AGORA_APP_ID) { callStatus = it }
+        VoiceCall(context, BuildConfig.AGORA_APP_ID, BuildConfig.AGORA_APP_CERTIFICATE) { callStatus = it }
     }
     DisposableEffect(room.id) { onDispose { call.leave() } }
     var menuOpen by remember { mutableStateOf(false) }
