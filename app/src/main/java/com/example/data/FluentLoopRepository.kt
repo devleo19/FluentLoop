@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.util.Calendar
 
+private const val QUEUE_ENTRY_TTL_MS = 10 * 60 * 1000L
+
 class FluentLoopRepository(private val db: FirebaseFirestore) {
 
     constructor(context: Context) : this(
@@ -340,6 +342,8 @@ class FluentLoopRepository(private val db: FirebaseFirestore) {
             ).filter { entry ->
                 entry.userId != uid &&
                     entry.userId !in blockedIds &&
+                    // Skip entries left behind by closed apps.
+                    System.currentTimeMillis() - (entry.createdAt?.toDate()?.time ?: 0L) < QUEUE_ENTRY_TTL_MS &&
                     entry.language == language
             }.sortedByDescending { entry ->
                 var score = 0
@@ -384,27 +388,15 @@ class FluentLoopRepository(private val db: FirebaseFirestore) {
                     )
                 ).await()
 
-                // Record own queue entry as MATCHED (or clean up if it existed)
-                db.collection("matchQueue").document(uid).set(
-                    mapOf(
-                        "userId" to uid,
-                        "displayName" to myName,
-                        "language" to language,
-                        "proficiencyLevel" to proficiencyLevel,
-                        "activityType" to activityType,
-                        "sessionMinutes" to sessionMinutes.toLong(),
-                        "interests" to interests.take(8),
-                        "status" to "MATCHED",
-                        "roomId" to roomId,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
+                // The matcher no longer needs a queue entry.
+                db.collection("matchQueue").document(uid).delete().await()
 
                 Result.success(roomId)
             } else {
                 val queueRef = db.collection("matchQueue").document(uid)
                 path = queueRef.path
+                // Start fresh: rules don't allow changing createdAt on an existing entry.
+                queueRef.delete().await()
                 queueRef.set(
                     mapOf(
                         "userId" to uid,
